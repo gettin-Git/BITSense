@@ -8,12 +8,24 @@ import os
 import json
 import queue
 import threading
+import traceback
 from typing import List
 from crew import run_query
 from tools import clear_last_retrieved_metadata, get_last_retrieved_metadata
 import uvicorn
 
 app = FastAPI(title="Hybrid Institutional Intelligence Assistant")
+
+OVERLOAD_MARKERS = ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED")
+
+def describe_failure(exc: Exception) -> str:
+    """Chat-facing message for a failed run. The full traceback still goes to the logs."""
+    details = traceback.format_exc()
+    print(details)
+    if any(marker in str(exc) for marker in OVERLOAD_MARKERS):
+        return ("Gemini is overloaded right now and didn't respond after several retries. "
+                "Please try again in a minute.")
+    return f"CRITICAL CRASH:\n```\n{details}\n```"
 
 class ChatRequest(BaseModel):
     query: str
@@ -48,8 +60,7 @@ def chat_endpoint(request: ChatRequest):
     try:
         result = run_query(request.query)
     except Exception as e:
-        import traceback
-        result = f"CRITICAL CRASH:\n```\n{traceback.format_exc()}\n```"
+        result = describe_failure(e)
     finally:
         sys.stdout = old_stdout
         
@@ -131,8 +142,7 @@ def run_query_background(q: queue.Queue, query: str):
     try:
         result = run_query(query)
     except Exception as e:
-        import traceback
-        result = f"CRITICAL CRASH:\n```\n{traceback.format_exc()}\n```"
+        result = describe_failure(e)
     finally:
         sys.stdout = old_stdout
         

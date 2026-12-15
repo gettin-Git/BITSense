@@ -46,8 +46,9 @@ Ensure you have a `.env` file in the root of the project with your API keys and 
 GOOGLE_API_KEY=your_google_api_key_here
 LLM_MODEL=gemini-1.5-pro
 JUDGE_MODEL=gemini-1.5-pro
-EMBEDDING_MODEL=models/embedding-001
+EMBEDDING_MODEL=all-MiniLM-L6-v2
 ```
+`EMBEDDING_MODEL` must be a HuggingFace sentence-transformers model. If you change it, clear the database and ingest the policies again.
 
 ### Step 4: Scavenge the Policies (Optional)
 
@@ -91,4 +92,11 @@ If you provided the `eval_questions.csv` and want to test the accuracy of the bo
 ```bash
 python evaluate_pipeline.py
 ```
-The script will output the Ragas metrics (`faithfulness`, `answer_relevancy`, `context_precision`, `context_recall`) to the console and save them in `data/eval_results.csv`.
+The script will output the Ragas metrics (`faithfulness`, `answer_relevancy`, `context_precision`, `context_recall`) to the console and save them in `data/eval_results.csv`. Each answer is scored against the passages the assistant actually retrieved for it. `data/eval_questions.csv` contains a few starter questions about the hostel manual.
+
+## Running the Tests
+
+```bash
+python -m unittest discover -s tests -t .
+```
+The tests cover the SQL sandbox and the evaluation pipeline, and make no Gemini calls.

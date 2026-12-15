@@ -6,7 +6,7 @@ chromadb
 fastapi
 uvicorn
 streamlit
-ragas
+ragas>=0.4.4,<1.0
 pandas
 python-dotenv
 pypdf

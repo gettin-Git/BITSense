@@ -1,5 +1,7 @@
 # Hybrid Institutional Intelligence Assistant
 
+[![Tests](https://github.com/gettin-Git/BITSense/actions/workflows/tests.yml/badge.svg)](https://github.com/gettin-Git/BITSense/actions/workflows/tests.yml)
+
 A production-grade AI assistant utilizing the CrewAI framework, LangChain, and Ragas for evaluation. This assistant is capable of answering academic policy questions using RAG (Retrieval-Augmented Generation) and analyzing tabular student records using a DuckDB SQL execution tool.
 
 ## System Architecture

@@ -34,3 +34,5 @@ LOCAL_FILE_STORE_DIR = os.path.join(os.path.dirname(__file__), "data", "db", "st
 POLICIES_DIR = os.path.join(os.path.dirname(__file__), "data", "policies")
 STUDENT_RECORDS_CSV = os.path.join(os.path.dirname(__file__), "data", "student_records.csv")
 EVAL_QUESTIONS_CSV = os.path.join(os.path.dirname(__file__), "data", "eval_questions.csv")
+# Links to past papers, handouts and grade cutoffs in the ASCII Drive (see course_links.py)
+COURSE_LINKS_JSON = os.path.join(os.path.dirname(__file__), "data", "course_links.json")

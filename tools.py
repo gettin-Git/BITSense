@@ -8,7 +8,8 @@ from langchain_community.vectorstores import Chroma
 from langchain_classic.storage import LocalFileStore, create_kv_docstore
 from langchain_classic.retrievers import ParentDocumentRetriever
 from langchain_huggingface import HuggingFaceEmbeddings
-from config import CHROMA_DB_DIR, LOCAL_FILE_STORE_DIR, STUDENT_RECORDS_CSV, EMBEDDING_MODEL
+from config import CHROMA_DB_DIR, LOCAL_FILE_STORE_DIR, STUDENT_RECORDS_CSV, EMBEDDING_MODEL, COURSE_LINKS_JSON
+from course_links import load_course_links
 import re
 import sys
 from functools import lru_cache
@@ -128,3 +129,23 @@ class StudentDataTool(BaseTool):
         finally:
             if con is not None:
                 con.close()
+
+
+class CourseLinksInput(BaseModel):
+    course: str = Field(..., description="One course: its name, common abbreviation or code, e.g. 'Operating Systems', 'OS' or 'CS F372'.")
+
+class CourseLinksTool(BaseTool):
+    name: str = "Course Links Tool"
+    description: str = (
+        "Use this tool when the user asks for past exam papers (PYQs), a course handout, or how a course is "
+        "evaluated or graded (components, weightage, grade cutoffs). It returns Google Drive links from the "
+        "ASCII archive: the course's past-paper folder, its handouts (newest first) and unofficial grade-cutoff "
+        "sheets. It does not return what is inside them. Call it once per course."
+    )
+    args_schema: Type[BaseModel] = CourseLinksInput
+
+    def _run(self, course: str) -> str:
+        if not os.path.exists(COURSE_LINKS_JSON):
+            return "Error: The course link list (data/course_links.json) is missing."
+        print(f"\n[Course Links Tool: looked up '{course}']\n")
+        return load_course_links(COURSE_LINKS_JSON).answer(course)

@@ -25,6 +25,8 @@ data/screenshots/*
 !data/screenshots/.gitkeep
 data/scavenged_history.json
 data/student_records.csv
+# Links into the ASCII Drive, which is open to BITS Goa accounts only
+data/course_links.json
 
 # Saved pages from logged-in portals (contain personal data and session tokens)
 debug_page*.html

@@ -9,8 +9,9 @@ The project consists of several core components working together:
 1. **Institutional AI Assistant**: A single generalist agent built with CrewAI that has access to multiple tools. It analyzes user queries and directly decides which tool to use.
 2. **Policy RAG Tool**: A custom RAG tool with a Parent-Child Document Retriever to search through academic policies.
 3. **Student Data Analyst Tool**: A DuckDB SQL execution tool to analyze structured student data (`student_records.csv`).
-4. **API and UI**: A robust FastAPI backend with a `/chat` POST endpoint, and a Streamlit UI to display the conversation flow and agent thought processes.
-5. **Evaluation Pipeline**: Uses the `ragas` library to calculate and print scores for faithfulness, answer relevancy, context precision, and context recall.
+4. **Course Links Tool**: Points students to a course's past papers (PYQs), handouts and unofficial grade-cutoff sheets in the ASCII Drive. It returns links only; a course's evaluation scheme is in its handout.
+5. **API and UI**: A robust FastAPI backend with a `/chat` POST endpoint, and a Streamlit UI to display the conversation flow and agent thought processes.
+6. **Evaluation Pipeline**: Uses the `ragas` library to calculate and print scores for faithfulness, answer relevancy, context precision, and context recall.
 
 ## Setup Instructions
 
@@ -68,6 +69,10 @@ Run the ingestion script. This will read your PDFs, split them into parent/child
 ```bash
 python ingest_policies.py
 ```
+
+### Step 6: Course Links (Optional)
+
+The Course Links Tool reads `data/course_links.json`, a listing of the ASCII Archives Drive: the course folders under "PYQs & Material (CS)", every file under "Handouts - All Semesters", and the sheets in "Grade Stats (UNOFFICIAL)" with the courses each one covers. The links open only with a BITS Goa Google account, so the file is not committed. Course abbreviations such as OS, DSA or M3 are mapped to names and codes in `COURSE_ALIASES` in `course_links.py`. The file is reloaded whenever it changes, so refreshing it needs no restart.
 
 ## Running the Application
 

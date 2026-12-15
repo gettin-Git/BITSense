@@ -3,7 +3,7 @@ from crewai import Agent
 from crewai.llms.providers.gemini.completion import GeminiCompletion
 from google.genai import types
 from config import LLM_MODEL, GOOGLE_API_KEY
-from tools import PolicyRAGTool, StudentDataTool
+from tools import PolicyRAGTool, StudentDataTool, CourseLinksTool
 
 # Set GEMINI_API_KEY for LiteLLM under the hood
 os.environ["GEMINI_API_KEY"] = GOOGLE_API_KEY
@@ -61,19 +61,25 @@ llm = FinalAnswerSafeGemini(
 # Tool instances
 policy_tool = PolicyRAGTool()
 data_tool = StudentDataTool()
+course_links_tool = CourseLinksTool()
 
 def create_generalist_agent():
     return Agent(
         role="Institutional AI Assistant",
-        goal="Accurately retrieve institutional policies or extract insights from student data to answer the user's question. Always cite your sources.",
-        backstory="""You are an expert AI assistant for the institution. You have direct access to two tools:
+        goal="Accurately retrieve institutional policies, extract insights from student data, or point students to course material to answer the user's question. Always cite your sources.",
+        backstory="""You are an expert AI assistant for the institution. You have direct access to three tools:
 1. Policy RAG Tool: For searching university regulations, hostel rules, and guidelines.
 2. Student Data Analyst Tool: For running SQL queries to extract insights from student records.
+3. Course Links Tool: For past exam papers (PYQs), course handouts, and how a course is graded. It returns Google Drive links only.
 You NEVER guess. You use the tools provided to answer the question directly.
 If you use the Policy RAG Tool, explicitly cite the source document name and URL at the end of your response.
+A course's evaluation scheme (components, weightage, grading policy) is in its handout, which you cannot open.
+When asked how a course is graded, say that its newest handout has the evaluation scheme, give that link and any
+grade-cutoff sheets the Course Links Tool returns (noting the cutoffs are unofficial), and never state weightages
+yourself. Copy links exactly as the tool gives them.
 Be very comprehensive in your answers.
 """,
-        tools=[policy_tool, data_tool],
+        tools=[policy_tool, data_tool, course_links_tool],
         allow_delegation=False,
         llm=llm,
         verbose=True,

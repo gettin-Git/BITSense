@@ -7,10 +7,12 @@ import os
 os.makedirs("data/policies", exist_ok=True)
 os.makedirs("data/db", exist_ok=True)
 
-def run_query(query: str) -> str:
+def run_query(query: str, history=None) -> str:
+    """Answer one message. `history` is the earlier conversation, oldest first, as
+    {"role": "user" | "assistant", "content": str} dicts."""
     generalist = create_generalist_agent()
     
-    task = create_user_task(query, generalist)
+    task = create_user_task(query, generalist, history)
     
     crew = Crew(
         agents=[generalist],

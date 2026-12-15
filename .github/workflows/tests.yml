@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # config.py requires a key at import time. The unit tests never call Gemini, so a
+      # placeholder is enough; no real key is stored in this repository or its secrets.
+      GOOGLE_API_KEY: placeholder-for-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      # The CPU build of PyTorch is far smaller than the default CUDA one, and the
+      # embedding model runs on CPU anyway.
+      - name: Install dependencies
+        run: |
+          pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -t . -v

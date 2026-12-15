@@ -3,13 +3,13 @@ import time
 from io import StringIO
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import os
 import json
 import queue
 import threading
 import traceback
-from typing import List
+from typing import List, Literal
 from crew import run_query
 from tools import clear_last_retrieved_metadata, get_last_retrieved_metadata
 import uvicorn
@@ -27,8 +27,18 @@ def describe_failure(exc: Exception) -> str:
                 "Please try again in a minute.")
     return f"CRITICAL CRASH:\n```\n{details}\n```"
 
+class ChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+
 class ChatRequest(BaseModel):
     query: str
+    # Earlier messages in the conversation, oldest first, so follow-ups like "what about DSA?"
+    # can be understood. Only the last few are used (see tasks.MAX_HISTORY_MESSAGES).
+    history: List[ChatTurn] = Field(default_factory=list)
+
+    def history_dicts(self):
+        return [turn.model_dump() for turn in self.history]
 
 class ChatResponse(BaseModel):
     response: str
@@ -58,7 +68,7 @@ def chat_endpoint(request: ChatRequest):
     clear_last_retrieved_metadata()
     
     try:
-        result = run_query(request.query)
+        result = run_query(request.query, request.history_dicts())
     except Exception as e:
         result = describe_failure(e)
     finally:
@@ -111,11 +121,11 @@ class QueueTee:
                 self.last_event_time = time.time()
                 self.buffer = ""
                 
-            elif "[⏱️" in self.buffer and "Execution Time:" in self.buffer and "]" in self.buffer:
+            elif "Execution Time:" in self.buffer and "]" in self.buffer:
                 import time
                 import re
                 elapsed = time.time() - self.last_event_time
-                match = re.search(r"\[⏱️ (.*?) Execution Time:", self.buffer)
+                match = re.search(r"\[([^\[\]]*?) Execution Time:", self.buffer)
                 step_name = match.group(1) if match else "Tool Execution"
                 self.breakdown.append({"step": step_name, "time": elapsed})
                 self.last_event_time = time.time()
@@ -132,7 +142,7 @@ class QueueTee:
             self.breakdown.append({"step": "AI Thinking (Formulating Final Answer)", "time": elapsed})
         return self.breakdown
 
-def run_query_background(q: queue.Queue, query: str):
+def run_query_background(q: queue.Queue, query: str, history=None):
     start_time = time.time()
     old_stdout = sys.stdout
     q_tee = QueueTee(q, old_stdout)
@@ -140,7 +150,7 @@ def run_query_background(q: queue.Queue, query: str):
     
     clear_last_retrieved_metadata()
     try:
-        result = run_query(query)
+        result = run_query(query, history)
     except Exception as e:
         result = describe_failure(e)
     finally:
@@ -168,7 +178,7 @@ def run_query_background(q: queue.Queue, query: str):
 @app.post("/chat_stream")
 def chat_stream_endpoint(request: ChatRequest):
     q = queue.Queue()
-    threading.Thread(target=run_query_background, args=(q, request.query)).start()
+    threading.Thread(target=run_query_background, args=(q, request.query, request.history_dicts())).start()
     
     def event_generator():
         while True:

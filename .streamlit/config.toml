@@ -1,0 +1,27 @@
+[client]
+# Keep the viewer menu (with its Light / Dark / System switch) but hide Deploy, Rerun and
+# Clear cache from students.
+toolbarMode = "viewer"
+
+# No `base` here: the app follows the device's light or dark setting until the user picks
+# one from the menu. Shared settings live in [theme]; each palette fills in its colours.
+[theme]
+baseRadius = "0.6rem"
+font = "sans-serif"
+showSidebarBorder = true
+
+[theme.light]
+primaryColor = "#2457A6"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F5F9"
+textColor = "#1B2430"
+linkColor = "#2457A6"
+borderColor = "#E2E6EE"
+
+[theme.dark]
+primaryColor = "#7AA7FF"
+backgroundColor = "#0F1420"
+secondaryBackgroundColor = "#1A2130"
+textColor = "#E6EAF2"
+linkColor = "#8DB4FF"
+borderColor = "#2A3344"

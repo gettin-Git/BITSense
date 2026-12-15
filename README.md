@@ -1,17 +1,43 @@
-# Hybrid Institutional Intelligence Assistant
+# BITSense
 
-A production-grade AI assistant utilizing the CrewAI framework, LangChain, and Ragas for evaluation. This assistant is capable of answering academic policy questions using RAG (Retrieval-Augmented Generation) and analyzing tabular student records using a DuckDB SQL execution tool.
+[![Tests](https://github.com/gettin-Git/BITSense/actions/workflows/tests.yml/badge.svg)](https://github.com/gettin-Git/BITSense/actions/workflows/tests.yml)
 
-## System Architecture
+A campus assistant for BITS Pilani, K K Birla Goa Campus. Students ask questions in plain English, and an LLM agent decides where to look for the answer:
 
-The project consists of several core components working together:
+| Ask | What it does |
+|---|---|
+| "When is the night canteen open?" | Searches the hostel manual and SWD policy documents, and shows the passages it used |
+| "Give me past papers for OS" | Finds the course's past-paper folder in the student-run ASCII Drive |
+| "How is DSA graded?" | Links the newest course handouts (which hold the evaluation scheme) and the unofficial grade-cutoff sheets |
+| "How many students are in each major?" | Writes SQL and runs it against the student records |
 
-1. **Institutional AI Assistant**: A single generalist agent built with CrewAI that has access to multiple tools. It analyzes user queries and directly decides which tool to use.
-2. **Policy RAG Tool**: A custom RAG tool with a Parent-Child Document Retriever to search through academic policies.
-3. **Student Data Analyst Tool**: A DuckDB SQL execution tool to analyze structured student data (`student_records.csv`).
-4. **Course Links Tool**: Points students to a course's past papers (PYQs), handouts and unofficial grade-cutoff sheets in the ASCII Drive. It returns links only; a course's evaluation scheme is in its handout.
-5. **API and UI**: A robust FastAPI backend with a `/chat` POST endpoint, and a Streamlit UI to display the conversation flow and agent thought processes.
-6. **Evaluation Pipeline**: Uses the `ragas` library to calculate and print scores for faithfulness, answer relevancy, context precision, and context recall.
+Follow-up questions work too: after "how is OS graded?", "what about DSA?" looks up DSA.
+
+## How it works
+
+```
+Streamlit chat UI ──(question + recent messages)──▶ FastAPI (/chat_stream, NDJSON stream)
+                                                        │
+                                              CrewAI agent on Gemini
+                       ┌────────────────────────────────┼────────────────────────────────┐
+              Policy RAG Tool                  Student Data Tool                  Course Links Tool
+   Chroma + parent-document retrieval      DuckDB, one SELECT only,        catalog of the ASCII Drive:
+   over SWD policy PDFs, local             in-memory copy, no file          67 PYQ folders, 200 handouts,
+   all-MiniLM-L6-v2 embeddings             access                           4 grade-cutoff sheets
+```
+
+1. **Agent**: a single CrewAI agent that reads the question (and the last few messages, so it can resolve follow-ups) and picks a tool.
+2. **Policy RAG Tool**: matches small chunks of the policy documents and returns the larger passages around them (a parent-document retriever), so answers have enough context. A scraper collects the documents from the SWD portal, with screenshots showing where each one lives.
+3. **Student Data Tool**: the agent writes SQL, which is treated as untrusted. It is parsed with DuckDB's own parser, only a single `SELECT` is accepted, and it runs on an in-memory copy of the data with external file access turned off.
+4. **Course Links Tool**: matches course names, abbreviations and codes ("OS", "Operating Systems" and "CS F372" are the same course) against a catalog of the ASCII Drive. It returns links only: grading rules differ by semester and instructor, so the bot points to the handout instead of paraphrasing it.
+5. **API and UI**: the FastAPI backend streams the agent's progress, which the Streamlit UI shows live ("Searching the hostel manual…"). Each answer has a Sources panel, the UI has light and dark themes, and a Developer details toggle shows timings and agent logs.
+6. **Evaluation**: a Ragas pipeline scores faithfulness, answer relevancy, context precision and context recall, using Gemini as the judge, on the passages the agent actually retrieved.
+
+## Results
+
+- **Speed**: loading the embedding model once per process instead of on every request cut a typical answer from about 11 s to 4.4 s.
+- **Quality**: Ragas scores of 0.90–1.00 across the four metrics on the current evaluation set. The set is only 5 hostel questions, so growing it is the next step.
+- **Tests**: 28 unit tests run on every pull request, covering the SQL sandbox, course-link matching, conversation history and the evaluation pipeline.
 
 ## Setup Instructions
 
@@ -104,4 +130,4 @@ The script will output the Ragas metrics (`faithfulness`, `answer_relevancy`, `c
 ```bash
 python -m unittest discover -s tests -t .
 ```
-The tests cover the SQL sandbox and the evaluation pipeline, and make no Gemini calls.
+The tests cover the SQL sandbox, course-link matching, conversation history and the evaluation pipeline, and make no Gemini calls. GitHub Actions runs them on every pull request.

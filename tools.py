@@ -83,7 +83,7 @@ class PolicyRAGTool(BaseTool):
             
         context = "\n\n".join(context_chunks)
         execution_time = time.time() - start_time
-        print(f"\n[⏱️ Policy RAG Tool Execution Time: {execution_time:.2f}s]\n")
+        print(f"\n[Policy RAG Tool Execution Time: {execution_time:.2f}s]\n")
         return f"Retrieved Policy Context:\n{context}"
 
 class StudentDataInput(BaseModel):
@@ -122,7 +122,7 @@ class StudentDataTool(BaseTool):
             result = con.execute(sql_query).df()
 
             execution_time = time.time() - start_time
-            print(f"\n[⏱️ Student Data Tool Execution Time: {execution_time:.2f}s]\n")
+            print(f"\n[Student Data Tool Execution Time: {execution_time:.2f}s]\n")
             return result.to_string()
         except Exception as e:
             return f"SQL Error: {str(e)}"

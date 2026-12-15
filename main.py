@@ -121,11 +121,11 @@ class QueueTee:
                 self.last_event_time = time.time()
                 self.buffer = ""
                 
-            elif "[⏱️" in self.buffer and "Execution Time:" in self.buffer and "]" in self.buffer:
+            elif "Execution Time:" in self.buffer and "]" in self.buffer:
                 import time
                 import re
                 elapsed = time.time() - self.last_event_time
-                match = re.search(r"\[⏱️ (.*?) Execution Time:", self.buffer)
+                match = re.search(r"\[([^\[\]]*?) Execution Time:", self.buffer)
                 step_name = match.group(1) if match else "Tool Execution"
                 self.breakdown.append({"step": step_name, "time": elapsed})
                 self.last_event_time = time.time()

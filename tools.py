@@ -11,9 +11,17 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from config import CHROMA_DB_DIR, LOCAL_FILE_STORE_DIR, STUDENT_RECORDS_CSV, EMBEDDING_MODEL
 import re
 import sys
+from functools import lru_cache
 from io import StringIO
 
 LAST_RETRIEVED_METADATA = []
+
+
+@lru_cache(maxsize=1)
+def get_embeddings():
+    """Load the embedding model once per process. Loading it takes about 5 s, while a
+    search takes milliseconds, so reloading it for every search made each one slow."""
+    return HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
 
 def get_last_retrieved_metadata():
     return list(LAST_RETRIEVED_METADATA)
@@ -32,14 +40,12 @@ class PolicyRAGTool(BaseTool):
     
     def _run(self, query: str) -> str:
         start_time = time.time()
-        # Initialize embeddings
-        embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
-        
-        # Initialize Chroma and FileStore
         if not os.path.exists(CHROMA_DB_DIR) or not os.path.exists(LOCAL_FILE_STORE_DIR):
             return "Error: Document store not found. Please run ingestion first."
-            
-        vectorstore = Chroma(collection_name="policies_child_chunks", embedding_function=embeddings, persist_directory=CHROMA_DB_DIR)
+
+        # Reopened on every search (it takes milliseconds) so newly ingested documents show up
+        # without restarting the server.
+        vectorstore = Chroma(collection_name="policies_child_chunks", embedding_function=get_embeddings(), persist_directory=CHROMA_DB_DIR)
         store = create_kv_docstore(LocalFileStore(LOCAL_FILE_STORE_DIR))
         
         from langchain_text_splitters import RecursiveCharacterTextSplitter

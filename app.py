@@ -80,13 +80,19 @@ class Progress:
         return changed
 
 
-def ask(question, status):
+def conversation_so_far(messages):
+    """Earlier messages for the backend, so it can follow up on them. Failed replies are left out."""
+    return [{"role": m["role"], "content": m["content"]} for m in messages
+            if m["role"] == "user" or m.get("kind", "answer") == "answer"]
+
+
+def ask(question, status, history):
     """Send one question and return the assistant message to store in the chat."""
     progress = Progress()
     logs, result = "", None
     started = time.time()
     try:
-        with requests.post(API_STREAM_URL, json={"query": question}, stream=True, timeout=(5, 600)) as response:
+        with requests.post(API_STREAM_URL, json={"query": question, "history": history}, stream=True, timeout=(5, 600)) as response:
             response.raise_for_status()
             for line in response.iter_lines():
                 if not line:
@@ -239,10 +245,11 @@ for message in messages:
     render_message(message, developer)
 
 if question:
+    history = conversation_so_far(messages)
     messages.append({"role": "user", "content": question})
     render_message(messages[-1], developer)
     with st.chat_message("assistant", avatar=BOT_AVATAR):
         status = st.status("Thinking…")
-        reply = ask(question, status)
+        reply = ask(question, status, history)
     messages.append(reply)
     st.rerun()

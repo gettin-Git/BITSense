@@ -10,7 +10,7 @@ The project consists of several core components working together:
 2. **Policy RAG Tool**: A custom RAG tool with a Parent-Child Document Retriever to search through academic policies.
 3. **Student Data Analyst Tool**: A DuckDB SQL execution tool to analyze structured student data (`student_records.csv`).
 4. **Course Links Tool**: Points students to a course's past papers (PYQs), handouts and unofficial grade-cutoff sheets in the ASCII Drive. It returns links only; a course's evaluation scheme is in its handout.
-5. **API and UI**: A FastAPI backend with a `/chat` endpoint and a streaming `/chat_stream` endpoint, and a Streamlit chat UI that shows live progress while the agent works, the sources behind each answer, light and dark themes, and (optionally) the agent's logs.
+5. **API and UI**: A FastAPI backend with a `/chat` endpoint and a streaming `/chat_stream` endpoint, and a Streamlit chat UI that shows live progress while the agent works, the sources behind each answer, light and dark themes, and (optionally) the agent's logs. The UI sends the last few messages with each question, so follow-ups like "what about DSA?" work.
 6. **Evaluation Pipeline**: Uses the `ragas` library to calculate and print scores for faithfulness, answer relevancy, context precision, and context recall.
 
 ## Setup Instructions
